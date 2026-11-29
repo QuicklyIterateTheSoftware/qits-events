@@ -132,7 +132,7 @@ Two ways in. Both end in one `SecurityIdentity`, and Jakarta `@RolesAllowed` dec
 
 - **Forward-auth headers** — `X-Qits-User` / `X-Qits-Roles`, read by qits-auth-core's
   `ForwardAuthMechanism`. A browser session gets them from the edge. An in-network caller on
-  `qits-net` (every sibling's eventstream jar, CI) sends them itself, with no token.
+  `qits-private` (every sibling's eventstream jar, CI) sends them itself, with no token.
 - **A person's bearer token** — a person's command-line tool (`qits`, idp client `qits-cli`) calls
   through the edge with that person's token from qits-platform-idp. The edge strips every
   `X-Qits-*` header from a request that carries a Bearer or Basic credential and injects none, so
@@ -194,6 +194,12 @@ itself alone, so ~115 lines duplicated per service is cheaper than a jar that ha
 them; the duplication is the decision, not an oversight.
 
 ## The bus
+
+**It is private** (qits-2739): on `qits-private` only, served by the private and overlay edges,
+with its database on the private Postgres. The callers, and how each reaches it, are in README
+"Where it runs" and in the comment above `exposure:` in `.config/qits/deployments.yml`. Keep the
+idp alias (exception E1 above): qits-idp's alias resolves on `qits-private` too. Never point a
+caller on `qits-net` at this service; nothing there can reach the tunnel address.
 
 **One instance serves the whole platform.** `.config/qits/deployments.yml` says
 `deployment_target: platform`, and the wire alias is the bare `qits-events` — no tier prefix — which

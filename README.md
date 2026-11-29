@@ -354,6 +354,27 @@ the image build is not handed. So the image build does not build the client: the
 step builds it and `docker/Dockerfile` packages the bundle it was handed. Every SPA-serving service
 in the platform does this, for the same reason.
 
+## Where it runs
+
+qits-events is **private** (`exposure: private` in `.config/qits/deployments.yml`, qits-2739). It
+sits on `qits-private` only, and only `qits-edge-private` and `qits-edge-overlay` serve
+`events.qits.<domain>`. The public edge answers it as withdrawn (421), and the name resolves to the
+tunnel address, 100.96.0.1. Its database, `qits_events`, is on the private Postgres.
+
+How each caller reaches it:
+
+| caller | address | path |
+|---|---|---|
+| services with the eventstream jar, and qits-idp / qits-observability while they are on both networks | `https://events.qits.<domain>` (the jar's `qits.events.url`) | qits-private, through the VIP |
+| qits-edge-private, qits-edge-overlay | `http://<env>-qits-events:8080` (qits-edge-service, `PrivateVariantConfigSource`) | qits-private, by wire alias |
+| the landing app's live stream, the events pages | `https://events.qits.<domain>` | the browser, over the tunnel |
+| `qits events`, `qits checkout-daemon` | `https://events.qits.<domain>` | workstation: the network-access companion; container: the VIP |
+| qits-agents-daemon | `https://events.qits.<domain>` | as for agents and projects, which are private too |
+
+Nothing on `qits-net` calls it: the public edge reads no events (qits-2773). A device without a
+tunnel cannot read the bus. Revert: delete the `exposure:` line; the service and its database move
+back to the public side, and the edge variants must go back to the public name.
+
 ## Configuration
 
 The `events` jar ships its defaults at ordinal 100
@@ -365,8 +386,8 @@ Storage is **declared, not configured**. `.config/qits/deployments.yml` carries 
     resources: postgresql:db, idp:client
 
 — and qits-platform-deployments creates the role and the database (`qits_events`, derived from the
-application name) on the platform environment's PostgreSQL — this is a platform service, so it has
-no tier of its own — before the successor container starts, then injects
+application name) on the private PostgreSQL, qits-oci-postgresql-private (see "Where it runs"),
+before the successor container starts, then injects
 
     QITS_RESOURCE_DB_URL / QITS_RESOURCE_DB_USERNAME / QITS_RESOURCE_DB_PASSWORD
 
@@ -388,7 +409,7 @@ same refuse-to-boot stance the siblings take.
 Two ways in, and `@RolesAllowed` decides for both:
 
 - **Forward-auth headers.** The edge turns a browser session into `X-Qits-User` /
-  `X-Qits-Roles`. In-network callers on `qits-net` send the same two headers themselves, with no
+  `X-Qits-Roles`. In-network callers on `qits-private` send the same two headers themselves, with no
   token. qits-auth-core's `ForwardAuthMechanism` reads them.
 - **A person's bearer token.** A person's command-line tool calls through the edge with that
   person's token. The edge strips forward-auth headers from such a request, so `quarkus-oidc`
