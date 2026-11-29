@@ -77,7 +77,7 @@
         <qits.landing-app-pacts-qits-events-service.version>2026.1123.90130</qits.landing-app-pacts-qits-events-service.version>
         <qits.idp-service-pacts-qits-events-service.version>2026.1128.204119</qits.idp-service-pacts-qits-events-service.version>
         <qits.network-access-service-pacts-qits-events-service.version>2026.1128.211449</qits.network-access-service-pacts-qits-events-service.version>
-        <qits.agents-service-pacts-qits-events-service.version>2026.1127.152422</qits.agents-service-pacts-qits-events-service.version>
+        <qits.agents-service-pacts-qits-events-service.version>2026.1129.92418</qits.agents-service-pacts-qits-events-service.version>
         <qits.observability-service-pacts-qits-events-service.version>2026.1127.204815</qits.observability-service-pacts-qits-events-service.version>
         <!-- THE PLATFORM'S OWN MAVEN REPOSITORY, and this repo's first two artifacts from it:
              qits-db-core (PatientPgDriver, which the events datasource opens every connection
