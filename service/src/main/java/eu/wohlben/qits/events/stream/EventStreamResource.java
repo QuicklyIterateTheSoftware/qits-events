@@ -1,5 +1,6 @@
 package eu.wohlben.qits.events.stream;
 
+import eu.wohlben.qits.id.Ids;
 import io.smallrye.mutiny.Multi;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -12,7 +13,6 @@ import jakarta.ws.rs.sse.OutboundSseEvent;
 import jakarta.ws.rs.sse.Sse;
 import java.time.Duration;
 import java.util.Set;
-import java.util.UUID;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
@@ -197,7 +197,7 @@ public class EventStreamResource {
     Set<String> signatures = EventStreamSubscriptions.parseNames(names);
     // Its own id space: the table is keyed by connection, and a websocket connection id is Vert.x'
     // to mint. The prefix is for a debug line's reader and for nothing else.
-    String connectionId = "sse-" + UUID.randomUUID();
+    String connectionId = "sse-" + Ids.newId();
 
     Multi<OutboundSseEvent> frames =
         Multi.createFrom()

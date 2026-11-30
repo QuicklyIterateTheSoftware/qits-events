@@ -5,6 +5,7 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.junit.ArchTests;
 import eu.wohlben.qits.archrules.HttpClientRules;
+import eu.wohlben.qits.archrules.IdRules;
 
 /**
  * The platform's shared ArchUnit rules over this repository's classes, {@code events} and {@code
@@ -18,6 +19,9 @@ import eu.wohlben.qits.archrules.HttpClientRules;
  * doing — so this rule passes with nothing to report, and would be the first thing to catch a new
  * one landing unwrapped (ticket qits-1149's {@code contracts/OutboundCallGuardTest} is the rest of
  * that guard: the mechanisms this rule cannot see).
+ *
+ * <p>{@link IdRules} (qits-2910) refuses a bare {@code UUID.randomUUID()} outside a method
+ * annotated {@code @RandomUuid}: minted ids go through {@code Ids.newId()} instead.
  */
 @AnalyzeClasses(
     packages = "eu.wohlben.qits.events",
@@ -25,4 +29,6 @@ import eu.wohlben.qits.archrules.HttpClientRules;
 class ArchRulesTest {
 
   @ArchTest static final ArchTests HTTP_CLIENTS = ArchTests.in(HttpClientRules.class);
+
+  @ArchTest static final ArchTests IDS = ArchTests.in(IdRules.class);
 }

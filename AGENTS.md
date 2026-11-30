@@ -383,6 +383,10 @@ The table is `event`, unquoted. PostgreSQL folds an unquoted identifier to lower
 Hibernate's naming strategy for the entity `Event`, so the two agree without a quote in either
 place — where H2 folded both to upper case and agreed the other way.
 
+New ids are UUIDv7: mint them with `eu.wohlben.qits.id.Ids.newId()`; a SQL backfill that mints ids
+uses `uuidv7()`. `UUID.randomUUID()` only for secrets, nonces or kept prefixes, under `@RandomUuid`
+(qits-2910).
+
 ## Dependencies
 
 **`quarkus-undertow` must never be on the classpath.** Its presence breaks Quinoa's production

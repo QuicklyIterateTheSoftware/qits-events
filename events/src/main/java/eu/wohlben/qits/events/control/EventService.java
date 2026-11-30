@@ -6,6 +6,7 @@ import eu.wohlben.qits.events.entity.Event;
 import eu.wohlben.qits.events.error.BadRequestException;
 import eu.wohlben.qits.events.error.NotFoundException;
 import eu.wohlben.qits.events.persistence.EventRepository;
+import eu.wohlben.qits.id.Ids;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -13,7 +14,6 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Objects;
-import java.util.UUID;
 
 /**
  * The event log's behaviour: read it, record into it, and — since this context became the platform's
@@ -131,7 +131,7 @@ public class EventService {
       String environment,
       String publisher) {
     Validations.requireText(name, "name");
-    String id = UUID.randomUUID().toString();
+    String id = Ids.newId().toString();
     Instant when = atStoredPrecision(occurredAt == null ? Instant.now() : occurredAt);
     String cause = causeOf(id, parentId);
     String tier = environmentOf(environment);

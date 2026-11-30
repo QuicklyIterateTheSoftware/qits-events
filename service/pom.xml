@@ -109,6 +109,11 @@
             <artifactId>qits-http-core</artifactId>
         </dependency>
         <dependency>
+            <!-- Ids.newId(): mints EventStreamResource's "sse-" connection id (qits-2910). -->
+            <groupId>${project.groupId}</groupId>
+            <artifactId>qits-id-core</artifactId>
+        </dependency>
+        <dependency>
             <!-- Validates a person's bearer token. A person's command-line tool reaches this
                  service through the edge with a token from qits-platform-idp, and the edge strips
                  the X-Qits-* headers from any request that carries one, so without this the request
