@@ -59,12 +59,12 @@
              own committed `pacts/<name>_qits-events-service.json`, not through the library) are
              retired by this ticket — qits-ci-service's pin above replaces its old one outright, and
              qits-projects-service's pin below replaces its placeholder. -->
-        <qits.ci-service-pacts-qits-events-service.version>2026.1130.4259</qits.ci-service-pacts-qits-events-service.version>
-        <qits.githost-service-pacts-qits-events-service.version>2026.1130.40651</qits.githost-service-pacts-qits-events-service.version>
-        <qits.deployments-service-pacts-qits-events-service.version>2026.1130.15821</qits.deployments-service-pacts-qits-events-service.version>
-        <qits.edge-service-pacts-qits-events-service.version>2026.1130.24127</qits.edge-service-pacts-qits-events-service.version>
-        <qits.maintenance-service-pacts-qits-events-service.version>2026.1130.144710</qits.maintenance-service-pacts-qits-events-service.version>
-        <qits.orchestrator-service-pacts-qits-events-service.version>2026.1130.42556</qits.orchestrator-service-pacts-qits-events-service.version>
+        <qits.ci-service-pacts-qits-events-service.version>2026.1201.140943</qits.ci-service-pacts-qits-events-service.version>
+        <qits.githost-service-pacts-qits-events-service.version>2026.1201.130556</qits.githost-service-pacts-qits-events-service.version>
+        <qits.deployments-service-pacts-qits-events-service.version>2026.1201.115446</qits.deployments-service-pacts-qits-events-service.version>
+        <qits.edge-service-pacts-qits-events-service.version>2026.1201.122548</qits.edge-service-pacts-qits-events-service.version>
+        <qits.maintenance-service-pacts-qits-events-service.version>2026.1201.123755</qits.maintenance-service-pacts-qits-events-service.version>
+        <qits.orchestrator-service-pacts-qits-events-service.version>2026.1201.125915</qits.orchestrator-service-pacts-qits-events-service.version>
         <qits.projects-service-pacts-qits-events-service.version>2026.1130.140948</qits.projects-service-pacts-qits-events-service.version>
         <qits.workspaces-service-pacts-qits-events-service.version>2026.1130.1638</qits.workspaces-service-pacts-qits-events-service.version>
         <!-- The two CLIs (ticket qits-1149) call this provider themselves, not through the library,
@@ -74,11 +74,11 @@
              (ticket qits-1477; qits-1470 moved it off SCMRelease). -->
         <qits.bootstrap-cli-pacts-qits-events-service.version>2026.1019.194129</qits.bootstrap-cli-pacts-qits-events-service.version>
         <qits.platform-access-monorepo-pacts-qits-events-service.version>2026.1103.101116</qits.platform-access-monorepo-pacts-qits-events-service.version>
-        <qits.landing-app-pacts-qits-events-service.version>2026.1130.222939</qits.landing-app-pacts-qits-events-service.version>
-        <qits.idp-service-pacts-qits-events-service.version>2026.1130.50228</qits.idp-service-pacts-qits-events-service.version>
-        <qits.network-access-service-pacts-qits-events-service.version>2026.1130.35713</qits.network-access-service-pacts-qits-events-service.version>
+        <qits.landing-app-pacts-qits-events-service.version>2026.1201.111421</qits.landing-app-pacts-qits-events-service.version>
+        <qits.idp-service-pacts-qits-events-service.version>2026.1201.113023</qits.idp-service-pacts-qits-events-service.version>
+        <qits.network-access-service-pacts-qits-events-service.version>2026.1201.131525</qits.network-access-service-pacts-qits-events-service.version>
         <qits.agents-service-pacts-qits-events-service.version>2026.1130.42924</qits.agents-service-pacts-qits-events-service.version>
-        <qits.observability-service-pacts-qits-events-service.version>2026.1130.50626</qits.observability-service-pacts-qits-events-service.version>
+        <qits.observability-service-pacts-qits-events-service.version>2026.1201.133607</qits.observability-service-pacts-qits-events-service.version>
         <!-- THE PLATFORM'S OWN MAVEN REPOSITORY, and this repo's first two artifacts from it:
              qits-db-core (PatientPgDriver, which the events datasource opens every connection
              through, and DbRetry.inNewTx, which the two write paths run in) and qits-arch-rules
