@@ -72,6 +72,8 @@ public class ProviderStates {
   public static final String A_PROJECT_WITH_RECENT_EVENTS_FILTERED_BY_NAME =
       "a project with recent events, filtered by name";
   public static final String A_PROJECT_WITH_NO_EVENTS = "a project with no events";
+  public static final String A_PROJECT_WITH_RECENT_EVENTS_READ_BY_ITS_SLUG =
+      "a project with recent events, read by its slug";
   public static final String AN_EVENT_OF_A_PROJECT_WITH_A_CAUSE_AND_EFFECTS =
       "an event of a project with a cause and effects";
   public static final String THE_CAUSE_OF_A_PROJECT_EVENT = "the cause of a project event";
@@ -169,6 +171,8 @@ public class ProviderStates {
     states.put(A_PROJECT_WITH_RECENT_EVENTS, this::aProjectWithRecentEvents);
     states.put(A_PROJECT_WITH_RECENT_EVENTS_FILTERED_BY_NAME, this::aProjectWithRecentEvents);
     states.put(A_PROJECT_WITH_NO_EVENTS, this::aProjectWithNoEvents);
+    states.put(
+        A_PROJECT_WITH_RECENT_EVENTS_READ_BY_ITS_SLUG, this::aProjectWithRecentEventsReadByItsSlug);
     states.put(
         AN_EVENT_OF_A_PROJECT_WITH_A_CAUSE_AND_EFFECTS, this::anEventOfAProjectWithACauseAndEffects);
     states.put(THE_CAUSE_OF_A_PROJECT_EVENT, this::theCauseOfAProjectEvent);
@@ -719,7 +723,7 @@ public class ProviderStates {
 
   /**
    * A project with nothing in the log: the one event seeded belongs to another project, so a read
-   * filtered by {@code attr=projectid} answers no event at all.
+   * filtered by {@code attr=projectid} answers no event at all, by its id or by its slug.
    */
   private Setup aProjectWithNoEvents() {
     String projectId = UUID.randomUUID().toString();
@@ -739,7 +743,110 @@ public class ProviderStates {
         null,
         null,
         "dev");
-    return new Setup(Map.of("projectId", projectId), List.of());
+    // Its slug too (qits-2947), for a read by slug: no ProjectChanged names it, so the store
+    // matches it literally and finds nothing, the same answer.
+    String token = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+    return new Setup(
+        new TreeMap<>(Map.of("projectId", projectId, "projectSlug", "project-" + token)),
+        List.of(token));
+  }
+
+  /**
+   * A project read by its slug (epic qits-2909, qits-2947), in the middle of the move to slugs: the
+   * project's {@code ProjectChanged} (its UUID and its slug, which is how the store learns both),
+   * then a build that still names the project by its UUID, a deploy that names it by its slug, and
+   * a ticket that names it by its slug nested in {@code entities[]} — and, newest of all, a release
+   * request of another project, which the read must leave out. Read with {@code
+   * attr=projectid=<slug>}, the answer holds all four of the project's events, the {@code
+   * ProjectChanged} included, whichever name each carries. The slug is unique per run, a token.
+   */
+  private Setup aProjectWithRecentEventsReadByItsSlug() {
+    String projectId = UUID.randomUUID().toString();
+    String otherProjectId = UUID.randomUUID().toString();
+    String token = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+    String slug = "project-" + token;
+    Event project =
+        create(
+            "ProjectChanged",
+            FUTURE.plusSeconds(1),
+            "{\"changedAt\":\"2026-01-01T00:00:00Z\",\"projectId\":\""
+                + projectId
+                + "\",\"projectName\":\""
+                + slug
+                + "\",\"slug\":\""
+                + slug
+                + "\",\"supportsEnvironments\":false}",
+            null,
+            null,
+            "dev");
+    Event build =
+        create(
+            "BuildStatusChanged",
+            FUTURE.plusSeconds(2),
+            "{\"branch\":\"main\",\"commitSha\":\""
+                + SHA_1
+                + "\",\"phase\":\"VERIFY\",\"previousStatus\":\"RUNNING\",\"projectId\":\""
+                + projectId
+                + "\",\"repoId\":\"00000000-0000-4000-8000-0000000000b1\","
+                + "\"repoName\":\"qits-ci-service\","
+                + "\"runId\":\"00000000-0000-4000-8000-0000000000c1\",\"status\":\"SUCCEEDED\"}",
+            null,
+            null,
+            "dev");
+    Event deploy =
+        create(
+            "DeploymentActive",
+            FUTURE.plusSeconds(3),
+            "{\"applicationName\":\"qits-ci\",\"commitSha\":\""
+                + SHA_1
+                + "\",\"deploymentId\":\"00000000-0000-4000-8000-0000000000e1\","
+                + "\"environmentName\":\"dev\",\"projectId\":\""
+                + slug
+                + "\",\"version\":\"2026.101.100000\"}",
+            null,
+            null,
+            "dev");
+    Event ticket =
+        create(
+            "EntityTransitioned",
+            FUTURE.plusSeconds(4),
+            "{\"entities\":[{\"archetype\":\"TICKET\","
+                + "\"entityId\":\"00000000-0000-4000-8000-0000000000d1\",\"number\":42,"
+                + "\"projectId\":\""
+                + slug
+                + "\",\"slug\":\"qits-42\",\"status\":\"REFINED\",\"statusBefore\":\"REPORTED\","
+                + "\"title\":\"Show a project's events\"}],"
+                + "\"transitionedAt\":\"2026-01-01T00:00:00Z\"}",
+            null,
+            null,
+            "dev");
+    Event other =
+        create(
+            "ReleaseRequestStateChanged",
+            FUTURE.plusSeconds(5),
+            releaseRequestStateChanged(
+                otherProjectId,
+                "00000000-0000-4000-8000-0000000000a2",
+                "qits-other-service-rr-1",
+                "00000000-0000-4000-8000-0000000000b2",
+                "qits-other-service",
+                "PENDING",
+                "READY",
+                "2026.105.100000",
+                SHA_2),
+            null,
+            null,
+            "dev");
+    Map<String, String> params = new TreeMap<>();
+    params.put("buildEventId", build.id);
+    params.put("deployEventId", deploy.id);
+    params.put("otherProjectEventId", other.id);
+    params.put("otherProjectId", otherProjectId);
+    params.put("projectChangedEventId", project.id);
+    params.put("projectId", projectId);
+    params.put("projectSlug", slug);
+    params.put("ticketEventId", ticket.id);
+    return new Setup(params, List.of(token));
   }
 
   /** The events {@link #seedAProjectEvent()} created: the cause and the event it caused. */

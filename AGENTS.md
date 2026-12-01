@@ -343,6 +343,14 @@ quoted) rather than on payload adjacency, so it stays exact even as fields are a
 honest only for **string-valued** keys of events published through `CanonicalJson`, and it is a scan
 like `?q=`, with no migration, no index and no new route.
 
+**`projectid` is the one key that is widened** (epic qits-2909, qits-2947): `ProjectNames` turns
+`attr=projectid=<v>` into an OR over every name of the project `v` names — its UUID and each slug it
+has had — read from the log's own `ProjectChanged` events, so the store needs no client of
+qits-projects (the bus calling one of its publishers would be a boot cycle). `AttrFilter` holds a
+filter's accepted values; the repository ORs them inside the filter and ANDs the filters. It reads
+`projectId` and `slug` out of `ProjectChanged` payloads by their canonical shape, and never rewrites
+a stored payload.
+
 `GET /events/api/events/names` is a literal beside the `/{id}` template. JAX-RS sorts literal
 characters ahead of a template so it wins, but that is a spec guarantee being leaned on, so
 `EventApiTest` and `PackagedSurfaceIT` both assert it. Everything here stays under `/events/api`, so

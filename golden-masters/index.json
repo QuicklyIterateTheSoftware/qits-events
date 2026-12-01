@@ -41,7 +41,8 @@
       "name": "a project with no events",
       "slug": "a-project-with-no-events",
       "params": {
-        "projectId": "00000000-0000-4000-8000-000000000001"
+        "projectId": "00000000-0000-4000-8000-000000000001",
+        "projectSlug": "project-000000000001"
       },
       "dependsOn": [],
       "operations": [
@@ -133,6 +134,49 @@
           },
           "status": 200,
           "file": "a-project-with-recent-events-filtered-by-name/listEvents.json",
+          "frozen": {
+            "ids": [
+              "$.events[*].id"
+            ],
+            "instants": [
+              "$.events[*].occurredAt",
+              "$.events[*].createdAt",
+              "$.events[*].updatedAt"
+            ],
+            "strings": [
+              "$.events[*].payload"
+            ],
+            "listFilteredTo": "$.events"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a project with recent events, read by its slug",
+      "slug": "a-project-with-recent-events-read-by-its-slug",
+      "params": {
+        "buildEventId": "00000000-0000-4000-8000-000000000001",
+        "deployEventId": "00000000-0000-4000-8000-000000000002",
+        "otherProjectEventId": "00000000-0000-4000-8000-000000000003",
+        "otherProjectId": "00000000-0000-4000-8000-000000000004",
+        "projectChangedEventId": "00000000-0000-4000-8000-000000000005",
+        "projectId": "00000000-0000-4000-8000-000000000006",
+        "projectSlug": "project-000000000001",
+        "ticketEventId": "00000000-0000-4000-8000-000000000007"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "listEvents",
+          "method": "GET",
+          "path": "/events/api/events",
+          "query": {
+            "attr": "projectid={projectSlug}",
+            "limit": "50",
+            "order": "desc"
+          },
+          "status": 200,
+          "file": "a-project-with-recent-events-read-by-its-slug/listEvents.json",
           "frozen": {
             "ids": [
               "$.events[*].id"

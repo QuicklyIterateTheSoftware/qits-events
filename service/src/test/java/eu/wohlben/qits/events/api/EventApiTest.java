@@ -810,6 +810,135 @@ class EventApiTest {
     request.when().get("/events/api/events").then().statusCode(400);
   }
 
+  /** A {@code ProjectChanged} as qits-projects publishes it: the project's UUID and its slug. */
+  private void projectChanged(String projectId, String slug, String occurredAt) {
+    create(
+        "ProjectChanged",
+        occurredAt,
+        "{\"projectId\":\"" + projectId + "\",\"projectName\":\"" + slug + "\",\"slug\":\""
+            + slug
+            + "\"}",
+        null);
+  }
+
+  @Test
+  void aProjectFilterFindsTheProjectByItsSlugOrItsUuid() {
+    // qits-2947: older events and unmoved publishers name a project by its UUID, moved ones by its
+    // slug. Either name finds both, learned from the log's own ProjectChanged.
+    String nonce = nonce();
+    String projectId = java.util.UUID.randomUUID().toString();
+    String slug = "proj-" + nonce;
+    projectChanged(projectId, slug, "2026-08-01T08:00:00Z");
+    create(
+        "ByUuid " + nonce,
+        "2026-08-01T09:00:00Z",
+        "{\"mark\":\"" + nonce + "\",\"projectId\":\"" + projectId + "\"}",
+        null);
+    create(
+        "BySlug " + nonce,
+        "2026-08-01T09:00:01Z",
+        "{\"mark\":\"" + nonce + "\",\"projectId\":\"" + slug + "\"}",
+        null);
+    create(
+        "Nested " + nonce,
+        "2026-08-01T09:00:02Z",
+        "{\"entities\":[{\"projectId\":\"" + slug + "\"}],\"mark\":\"" + nonce + "\"}",
+        null);
+    create(
+        "Other " + nonce,
+        "2026-08-01T09:00:03Z",
+        "{\"mark\":\"" + nonce + "\",\"projectId\":\"" + java.util.UUID.randomUUID() + "\"}",
+        null);
+
+    for (String name : new String[] {slug, projectId, slug.toUpperCase(java.util.Locale.ROOT)}) {
+      given()
+          .queryParam("attr", "projectid=" + name)
+          .queryParam("q", nonce)
+          .when()
+          .get("/events/api/events")
+          .then()
+          .statusCode(200)
+          .body(
+              "events.name",
+              contains("Nested " + nonce, "BySlug " + nonce, "ByUuid " + nonce, "ProjectChanged"));
+    }
+  }
+
+  @Test
+  void aProjectFilterFindsEventsUnderEverySlugTheProjectHasHad() {
+    String nonce = nonce();
+    String projectId = java.util.UUID.randomUUID().toString();
+    String before = "before-" + nonce;
+    String after = "after-" + nonce;
+    projectChanged(projectId, before, "2026-08-01T08:00:00Z");
+    projectChanged(projectId, after, "2026-08-01T08:30:00Z");
+    create(
+        "UnderOldSlug " + nonce,
+        "2026-08-01T09:00:00Z",
+        "{\"mark\":\"" + nonce + "\",\"projectId\":\"" + before + "\"}",
+        null);
+
+    given()
+        .queryParam("attr", "projectid=" + after)
+        .queryParam("q", nonce)
+        .queryParam("name", "UnderOldSlug " + nonce)
+        .when()
+        .get("/events/api/events")
+        .then()
+        .statusCode(200)
+        .body("events.name", contains("UnderOldSlug " + nonce));
+  }
+
+  @Test
+  void aProjectFilterNamingNoKnownProjectMatchesItsValueLiterally() {
+    String nonce = nonce();
+    create(
+        "Unknown project " + nonce,
+        "2026-08-01T09:00:00Z",
+        "{\"mark\":\"" + nonce + "\",\"projectId\":\"nowhere-" + nonce + "\"}",
+        null);
+
+    given()
+        .queryParam("attr", "projectid=nowhere-" + nonce)
+        .queryParam("q", nonce)
+        .when()
+        .get("/events/api/events")
+        .then()
+        .statusCode(200)
+        .body("events.name", contains("Unknown project " + nonce));
+    given()
+        .queryParam("attr", "projectid=nowhere")
+        .queryParam("q", nonce)
+        .when()
+        .get("/events/api/events")
+        .then()
+        .statusCode(200)
+        .body("events", empty());
+  }
+
+  @Test
+  void onlyTheProjectKeyIsWidened() {
+    // A slug under another key is matched literally: the widening is the project filter's alone.
+    String nonce = nonce();
+    String projectId = java.util.UUID.randomUUID().toString();
+    String slug = "only-" + nonce;
+    projectChanged(projectId, slug, "2026-08-01T08:00:00Z");
+    create(
+        "Owner by uuid " + nonce,
+        "2026-08-01T09:00:00Z",
+        "{\"mark\":\"" + nonce + "\",\"ownerRef\":\"" + projectId + "\"}",
+        null);
+
+    given()
+        .queryParam("attr", "ownerRef=" + slug)
+        .queryParam("q", nonce)
+        .when()
+        .get("/events/api/events")
+        .then()
+        .statusCode(200)
+        .body("events", empty());
+  }
+
   @Test
   void anAttrFilterComposesWithNameAndLimit() {
     String stem = "AttrCompose" + System.nanoTime();

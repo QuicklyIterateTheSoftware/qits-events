@@ -323,6 +323,9 @@ class GoldenMasterRecordingTest {
           list(
               ProviderStates.A_PROJECT_WITH_NO_EVENTS,
               query("attr", "projectid={projectId}", "order", "desc", "limit", "50")),
+          list(
+              ProviderStates.A_PROJECT_WITH_RECENT_EVENTS_READ_BY_ITS_SLUG,
+              query("attr", "projectid={projectSlug}", "order", "desc", "limit", "50")),
           single(
               ProviderStates.AN_EVENT_OF_A_PROJECT_WITH_A_CAUSE_AND_EFFECTS,
               "getEvent",

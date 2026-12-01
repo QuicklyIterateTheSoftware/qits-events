@@ -261,7 +261,7 @@ shipped, so a consumer that never reads it reads the list it always read.
 | `name` | comma-separated, the **same vocabulary** a subscribe frame names, so a filter means one thing live and one thing historically |
 | `since` | inclusive lower bound on `occurredAt`. There is deliberately no `until`: the cursor **is** the upper bound |
 | `q` | case-insensitive substring of the payload |
-| `attr` | repeatable `key=value`, ANDed. An exact, case-insensitive match of the fragment `"key":"value"` in the payload — string-valued keys of events published through `CanonicalJson` only, and, like `q`, a scan rather than an indexed lookup. A value with no `=` is a `400` naming the parameter |
+| `attr` | repeatable `key=value`, ANDed. An exact, case-insensitive match of the fragment `"key":"value"` in the payload — string-valued keys of events published through `CanonicalJson` only, and, like `q`, a scan rather than an indexed lookup. `projectid` matches any name of the project (its UUID or a slug, qits-2947). A value with no `=` is a `400` naming the parameter |
 | `order` | `asc` (oldest first) or `desc`. Absent is `desc`, the reading this route has always answered. Anything else is a `400` naming the parameter |
 
 **The cursor is composite, and that is the whole design of it.** `occurredAt` is not unique and
@@ -305,6 +305,14 @@ string-valued keys of events published through `CanonicalJson`, and it is a scan
 index. Blank entries are dropped, the rule `?parentId=` already follows, and a value with no `=` is a
 `400` naming the parameter. No migration, no index, no new route — this is a query parameter on the
 route that already exists, the same as every filter above it.
+
+**`attr=projectid=<v>` finds a project by any of its names** (epic qits-2909, qits-2947). Events are
+moving from naming a project by its UUID to naming it by its slug, so the store widens a `projectid`
+filter to every name of the project `v` names: its UUID and every slug it has had, learned from the
+log's own `ProjectChanged` events (`projectId` and `slug`). `attr=projectid=qits` and
+`attr=projectid=<qits's UUID>` answer the same events, old and new. Stored payloads are not
+rewritten, and no call leaves the store to learn the names. A value no `ProjectChanged` names is
+matched literally, as before, and no other key is widened (`ProjectNames`).
 
 **`environment` is the one filter that is an indexed equality.** The tier is envelope data on its
 own column, so `?environment=dev` never touches the payload; a value that could never have been

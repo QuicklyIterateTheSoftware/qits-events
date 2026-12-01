@@ -71,10 +71,19 @@ public class EventRepository implements PanacheRepositoryBase<Event, String> {
     }
     for (int i = 0; i < query.attrFilters().size(); i++) {
       // One clause per ?attr=, same scan as ?q= above, narrowed to one "key":"value" fragment —
-      // EventQuery.attrFiltersOf already built the escaped pattern, this just binds it.
-      String name = "attr" + i;
-      clauses.add("lower(payload) like :" + name + " escape '!'");
-      parameters.and(name, query.attrFilters().get(i));
+      // AttrFilter.patterns already built the escaped patterns, this just binds them. A filter
+      // ProjectNames widened (a project's slug and its UUID, qits-2947) accepts any of its values.
+      List<String> patterns = query.attrFilters().get(i).patterns();
+      List<String> alternatives = new ArrayList<>();
+      for (int j = 0; j < patterns.size(); j++) {
+        String name = "attr" + i + "_" + j;
+        alternatives.add("lower(payload) like :" + name + " escape '!'");
+        parameters.and(name, patterns.get(j));
+      }
+      clauses.add(
+          alternatives.size() == 1
+              ? alternatives.get(0)
+              : "(" + String.join(" or ", alternatives) + ")");
     }
     boolean ascending = query.order() == EventOrder.ASC;
     if (query.cursor() != null) {
@@ -113,6 +122,34 @@ public class EventRepository implements PanacheRepositoryBase<Event, String> {
    */
   public List<Event> listChildrenOf(String parentId) {
     return list("parentId", NEWEST_FIRST, parentId);
+  }
+
+  /**
+   * The payloads of the {@code ProjectChanged} events that name {@code value} as their project's
+   * {@code projectId} or {@code slug} — what {@link eu.wohlben.qits.events.control.ProjectNames}
+   * learns a project's names from. The same exact-fragment scan as {@code ?attr=}, over one name,
+   * which {@code idx_event_name_occurred_at} narrows.
+   *
+   * @param patterns {@code lower(payload) like} patterns, built by {@code AttrFilter}; any matches
+   */
+  public List<String> projectChangedPayloadsMatching(List<String> patterns) {
+    if (patterns.isEmpty()) {
+      return List.of();
+    }
+    StringBuilder jpql =
+        new StringBuilder("select e.payload from Event e where e.name = 'ProjectChanged' and (");
+    for (int i = 0; i < patterns.size(); i++) {
+      jpql.append(i == 0 ? "" : " or ")
+          .append("lower(e.payload) like :p")
+          .append(i)
+          .append(" escape '!'");
+    }
+    jpql.append(")");
+    var query = getEntityManager().createQuery(jpql.toString(), String.class);
+    for (int i = 0; i < patterns.size(); i++) {
+      query.setParameter("p" + i, patterns.get(i));
+    }
+    return query.getResultList();
   }
 
   /**

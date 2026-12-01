@@ -176,9 +176,13 @@ public final class Freezer {
     return this;
   }
 
-  /** The frozen form of a param value: its UUIDs through the same mapping as the answer. */
+  /**
+   * The frozen form of a param value: its UUIDs and its unique tokens through the same mappings as
+   * the answer, so a param that carries a token (a slug, qits-2947) freezes to what the answer
+   * shows.
+   */
   public String freezeParam(String value) {
-    return freezeIds(value);
+    return freezeTokens(freezeIds(value));
   }
 
   public JsonNode freeze(JsonNode node) {

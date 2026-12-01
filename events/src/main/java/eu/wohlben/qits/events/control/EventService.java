@@ -35,6 +35,9 @@ public class EventService {
 
   @Inject EventRepository eventRepository;
 
+  /** Widens a {@code projectid} filter to every name of its project (qits-2947). */
+  @Inject ProjectNames projectNames;
+
   /**
    * Fired on create and on nothing else. Declared with the fully-qualified type because {@code
    * Event} in this file is the entity — the collision is worth one long name rather than an import
@@ -73,7 +76,7 @@ public class EventService {
    * infer the answer from a page that happened to come back full.
    */
   public EventPage list(EventQuery query) {
-    List<Event> rows = eventRepository.listPage(query);
+    List<Event> rows = eventRepository.listPage(projectNames.widen(query));
     boolean more = rows.size() > query.limit();
     List<Event> page = List.copyOf(more ? rows.subList(0, query.limit()) : rows);
     if (!more || page.isEmpty()) {

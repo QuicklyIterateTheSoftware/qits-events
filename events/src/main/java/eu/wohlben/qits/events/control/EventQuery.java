@@ -6,7 +6,6 @@ import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * One reading of the log, parsed: which names, how far back, what text to look for, where to resume,
@@ -26,7 +25,7 @@ public record EventQuery(
     List<String> names,
     Instant since,
     String search,
-    List<String> attrFilters,
+    List<AttrFilter> attrFilters,
     String environment,
     EventCursor cursor,
     EventOrder order,
@@ -177,10 +176,10 @@ public record EventQuery(
   }
 
   /**
-   * Repeatable {@code key=value} filters, each turned into a {@code lower(payload) like …} pattern
-   * matching the exact fragment {@code "key":"value"} a canonically-published payload holds for a
-   * string-valued key — one filter narrowed to one field, the same scan {@link #searchOf} already
-   * pays for the whole payload.
+   * Repeatable {@code key=value} filters, each matched as the exact fragment {@code "key":"value"} a
+   * canonically-published payload holds for a string-valued key — one filter narrowed to one field,
+   * the same scan {@link #searchOf} already pays for the whole payload. {@link AttrFilter#patterns}
+   * builds the pattern.
    *
    * <p><b>The closing quote is part of the literal</b>, deliberately: without it {@code
    * attr=packageType=dae} would match a value of {@code daemon}, because the pattern would be {@code
@@ -190,11 +189,11 @@ public record EventQuery(
    * no {@code =} at all, or an empty key, is a 400 naming the parameter: a filter that cannot say
    * which key it means is not a looser question, it is a malformed one.
    */
-  private static List<String> attrFiltersOf(List<String> attr) {
+  private static List<AttrFilter> attrFiltersOf(List<String> attr) {
     if (attr == null || attr.isEmpty()) {
       return List.of();
     }
-    List<String> filters = new ArrayList<>();
+    List<AttrFilter> filters = new ArrayList<>();
     for (String each : attr) {
       if (each == null || each.isBlank()) {
         continue;
@@ -204,8 +203,7 @@ public record EventQuery(
       if (separator < 0 || key.isEmpty()) {
         throw new BadRequestException("attr must be key=value: " + each);
       }
-      String value = each.substring(separator + 1).trim();
-      filters.add("%\"" + escapeForLike(key) + "\":\"" + escapeForLike(value) + "\"%");
+      filters.add(AttrFilter.of(key, each.substring(separator + 1).trim()));
     }
     if (filters.size() > MAX_ATTR_FILTERS) {
       throw new BadRequestException("attr accepts at most " + MAX_ATTR_FILTERS + " filters");
@@ -213,13 +211,14 @@ public record EventQuery(
     return List.copyOf(filters);
   }
 
-  /**
-   * Lower-cased, with {@code %}/{@code _}/{@code !} escaped so a caller's literal character is never
-   * read as a LIKE wildcard — shared by {@link #searchOf} and {@link #attrFiltersOf}, which differ
-   * only in how they wrap the result.
-   */
+  /** This query with its attribute filters replaced — how {@link ProjectNames} widens them. */
+  public EventQuery withAttrFilters(List<AttrFilter> filters) {
+    return new EventQuery(
+        names, since, search, List.copyOf(filters), environment, cursor, order, limit);
+  }
+
   private static String escapeForLike(String raw) {
-    return raw.toLowerCase(Locale.ROOT).replace("!", "!!").replace("%", "!%").replace("_", "!_");
+    return AttrFilter.escapeForLike(raw);
   }
 
   private static int limitOf(String limit) {

@@ -96,8 +96,9 @@ public class EventController {
    *       "key":"value"} in the payload, case-insensitive. This service still parses no payload: it
    *       builds a literal whose shape the platform's own canonical-JSON publisher guarantees, so it
    *       works for string-valued keys of events published through {@code CanonicalJson} and nothing
-   *       else, and it is a scan like {@code ?q=} rather than an indexed lookup. A value with no
-   *       {@code =} is a 400 naming the parameter.
+   *       else, and it is a scan like {@code ?q=} rather than an indexed lookup. {@code projectid}
+   *       matches any name of the project the value names, its UUID or a slug (qits-2947, {@code
+   *       ProjectNames}). A value with no {@code =} is a 400 naming the parameter.
    *   <li>{@code ?environment=} — exact match on the tier the publisher stamped ({@code dev},
    *       {@code platform}). Envelope data on its own column, so unlike {@code ?q=} and {@code
    *       ?attr=} it is an indexed equality, not a payload scan. A value that could never have been

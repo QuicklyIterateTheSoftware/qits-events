@@ -293,6 +293,11 @@ class ConsumerPactVerificationTest {
     return states.params(ProviderStates.A_PROJECT_WITH_NO_EVENTS);
   }
 
+  @State(ProviderStates.A_PROJECT_WITH_RECENT_EVENTS_READ_BY_ITS_SLUG)
+  Map<String, String> aProjectWithRecentEventsReadByItsSlug() {
+    return states.params(ProviderStates.A_PROJECT_WITH_RECENT_EVENTS_READ_BY_ITS_SLUG);
+  }
+
   @State(ProviderStates.AN_EVENT_OF_A_PROJECT_WITH_A_CAUSE_AND_EFFECTS)
   Map<String, String> anEventOfAProjectWithACauseAndEffects() {
     return states.params(ProviderStates.AN_EVENT_OF_A_PROJECT_WITH_A_CAUSE_AND_EFFECTS);
