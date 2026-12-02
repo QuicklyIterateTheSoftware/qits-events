@@ -16,6 +16,11 @@
 # catalog row, the bus alias every consumer dials (qits.events.url) and the database were qits-events.
 application: qits-events
 
+# THE MEMORY CEILING (qits-2986). The swarm service's --limit-memory; the native image sizes
+# its maximum heap at 80% of it, so it bounds heap and RSS together. Sized from the old
+# generation the service held on 2026-12-02; raise it if the service restarts on OOM.
+memory: 128m
+
 routes: /events
 
 # WHERE THE EDGE APPEARS THIS APPLICATION IN THE SIDEBAR. One entry per slot: `platform` is the
