@@ -27,10 +27,8 @@ import org.junit.jupiter.api.BeforeAll;
 
 /**
  * <b>The log is written by services and read by people, and this is the reading half.</b> An
- * operator opens the events client because something went wrong, and every question they can ask is
- * a query parameter on one route — deliberately, because a new literal under {@code /events} would
- * need a {@code quarkus.quinoa.ignored-path-prefixes} entry in the same commit, which is this
- * platform's standing trap. Parameters need none.
+ * operator opens the events pages because something went wrong, and every question they can ask is
+ * a query parameter on one route.
  *
  * <h2>The read doors are not one door, and that is the arm that only a launched artifact can show</h2>
  *

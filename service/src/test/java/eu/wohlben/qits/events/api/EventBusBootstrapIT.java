@@ -50,8 +50,8 @@ import org.junit.jupiter.api.TestMethodOrder;
  * goes in once, comes out live, and is still there to be read afterwards by a consumer that was not
  * listening at the time. Everything else in {@code stories/} is a reading of some part of that.
  *
- * <p>{@code PackagedSurfaceIT} beside it already probes the artifact's <em>surface</em> — the client
- * at the root, the prefixes SPA routing must not swallow, a socket that upgrades. What it does not do
+ * <p>{@code PackagedSurfaceIT} beside it already probes the artifact's <em>surface</em> — the routes
+ * under {@code /events}, a mistyped path that is an honest 404, a socket that upgrades. What it does not do
  * is tell a story: it is a list of properties, each true on its own, and the thing qits-events
  * actually promises the fleet is the order they happen in. That order is what is here.
  *

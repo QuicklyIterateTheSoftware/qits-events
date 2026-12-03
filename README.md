@@ -81,12 +81,12 @@ chain-walking client bounds its own depth and remembers the ids it has visited.
 There is no MCP server here. That was true of the websocket too until this service became the
 platform's **bus**, and the sentence is worth keeping in its new form: a literal route is not free.
 `/events/stream` earned its place by being the only way an event can reach anything without being
-polled for, and it cost an entry in `quarkus.quinoa.ignored-path-prefixes` in the same commit.
+polled for.
 
 ## Layout
 
     events/   the entity, persistence, control, mapper and dto — a library jar, no JAX-RS
-    service/  the REST boundary over it, the client, and the security mechanism — THE APPLICATION
+    service/  the REST boundary over it and the security mechanism — THE APPLICATION
 
 `service/` carries `<packaging>quarkus</packaging>` and produces a process, as a JVM fast-jar or as
 a native binary:
@@ -104,11 +104,11 @@ running the compile under docker. That fallback still works; it is just not the 
 it is worth recognising by name when a compile that normally takes about a minute starts downloading
 a container image.
 
-This service has a **host of its own** — `events.<env>.<domain>` — and serves two planes on it:
+This service has a **host of its own** — `events.<env>.<domain>` — and serves these routes on it.
+It serves no web client: the platform's one UI is qits-landing-app, and the host root is a 404.
 
 | | |
 |---|---|
-| `/` | the Angular SPA, built from `service/src/main/webui` by Quinoa and served by this process (`quarkus.quinoa.ui-root-path=/`); unmatched paths fall back to `index.html`, so the client's own router gets its deep links — including the project-scoped ones, `/qits/events/<id>` — except under the prefix below |
 | `/events/api/events` | the REST surface (`quarkus.rest.path=/events/api`) |
 | `/events/stream` | the event stream socket — a `@WebSocket` literal, which follows `quarkus.rest.path` for nothing and carries the segment itself |
 | `/events/api/stream` | the same fan-out as **Server-Sent Events**, for a browser (`?names=A,B`) — an ordinary JAX-RS route, so it follows `quarkus.rest.path` and needed no configuration anywhere |
@@ -119,19 +119,6 @@ The edge path-routes verbatim by prefix on **every** vhost — `/events/*` reach
 sibling application's page too — so the segment is served here or the API is not reachable at all.
 There is no unprefixed form; `/events/` itself is a 404, and an old bookmark under it is redirected
 by the edge.
-
-The SPA takes everything else, so it is the one that can swallow the rest: the deep-link fallback
-answers any unmatched path with `200 text/html`. That is right for a person and wrong for a machine,
-which parses `index.html` as garbage data. Quinoa **derives** the exclusion list from
-`quarkus.rest.path` and `quarkus.http.non-application-root-path` when the key is unset, and that
-derivation was exactly right until `/events/stream` existed — a `@WebSocket` literal follows neither
-key. Setting the key **replaces** the derivation rather than extending it, which is why the one
-entry has to cover all three routes: the values are matched **after** `ui-root-path` is stripped and
-the ui-root is `/`, so `/events` is written absolutely and matches as a prefix. The remaining trap is
-websockets-next: it claims only the **upgrade handshake**, so a plain GET on the socket path reaches
-no socket route and falls through to the SPA unless the prefix is ignored. Ignoring it does not
-unregister the route — the upgrade still works, and `PackagedSurfaceIT` asserts both halves on the
-built artifact.
 
 ## The bus
 
@@ -215,10 +202,8 @@ so whatever this route pushes, the socket pushed. Three differences and no fourt
 Its door is the socket's: `qits:admin` or `qits:system`, and a reader without one is **refused at
 connect** rather than handed an empty stream — an empty stream is indistinguishable from an idle
 estate, and a page that got one would look calm and be blind. The address is under `/events/api`
-rather than beside the socket's literal for a reason that is entirely about the trap below: a JAX-RS
-`@Path` follows `quarkus.rest.path`, so this route needed no `ignored-path-prefixes` entry and no
-edge change, while a plain `GET` with no upgrade header is the request most likely to be swallowed
-by the SPA if it ever fell outside the ignored prefix.
+rather than beside the socket's literal because a JAX-RS `@Path` follows `quarkus.rest.path`, so
+this route needed no edge change.
 
 ## Walking a chain
 
@@ -233,9 +218,7 @@ an **empty list, not a 404**: this log cannot tell a wrong id from one that has 
 "nothing was caused by it as far as I know" is true in both cases. A blank value is treated as
 absent, so `?parentId=` is the whole log.
 
-It is a query parameter on the route that already exists, and that is not only economy: a new
-literal under `/events` would need an entry in `quarkus.quinoa.ignored-path-prefixes` in the same
-commit. This is the one addition that needs none, so this feature does not touch that key at all.
+It is a query parameter on the route that already exists.
 
 ## Reading the log
 
@@ -326,41 +309,7 @@ is always `null`.
 `/names` is `select distinct name order by name`. It is a route because the alternative is fetching
 all of history to learn five strings, which is the thing paging exists to stop; it is a literal
 beside the `/{id}` template, and JAX-RS matches literal characters first, which the suite pins rather
-than trusts. Both live under `/events/api`, so `quarkus.quinoa.ignored-path-prefixes` is untouched.
-
-## The client
-
-[qits-events-platform-frontend](https://github.com/QuicklyIterateTheSoftware/qits-events-platform-frontend)
-— Angular 21, standalone components, no SSR — is a submodule at `service/src/main/webui`, which is
-Quinoa's default `web-ui-dir`, so the path is a convention rather than a setting. Its `angular.json` sets
-`baseHref` to `"/"`, because the client owns the root of this host — so the client spells no segment
-at all, and there is nothing left for it to disagree with.
-
-The segment survives in **four** spellings, all of them in this repository and all checkable by a
-build here: `quarkus.quinoa.ignored-path-prefixes`, `quarkus.rest.path`,
-`quarkus.http.non-application-root-path`, and `routes:` in `.config/qits/deployments.yml`.
-
-That gives this repo a clone rule with two halves:
-
-    git clone … && git submodule update --init
-
-- **The test suite needs neither node nor the submodule.** Quinoa is disabled by default in test
-  mode (`Quinoa is disabled by default in tests.`), so all 112 `@QuarkusTest`s are green against an
-  empty `webui/` on a machine with no node at all — `./mvnw test`, measured.
-- **Anything that reaches `package` needs both**, and that includes `./mvnw verify`, which runs
-  `package` on its way to failsafe. An uninitialised gitlink is an *empty directory*, and that is
-  the one case Quinoa treats as a misconfiguration rather than "no client": augmentation stops at
-  `No package.json found in Web UI directory`.
-
-  The platform reference (`docs/project-setup-quinoa-angular.md`) says `mvn verify` needs neither;
-  that is true of the *tests* it runs and not of the goal, and it holds for every SPA-serving
-  service, not just this one. `./mvnw test` is the command the clone-alone rule actually names here.
-
-The client depends on `@qits/ui-components`, which exists only on the platform's own npm registry,
-`https://registry.qits.$QITS_DOMAIN/artifacts/npm/npm/`, and that answers 401 without a credential
-the image build is not handed. So the image build does not build the client: the platform's pipeline
-step builds it and `docker/Dockerfile` packages the bundle it was handed. Every SPA-serving service
-in the platform does this, for the same reason.
+than trusts.
 
 ## Where it runs
 

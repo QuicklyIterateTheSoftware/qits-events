@@ -144,7 +144,7 @@ class EventPublishApiTest {
     put(id, envelope("BuildSuccessful", "2026-07-31T12:46:03Z", PAYLOAD)).then().statusCode(201);
 
     // The caller reused a UUID. Unretryable, so 400 rather than a conflict to sit and poll on —
-    // and the answer is this context's JSON error, never the client's index.html.
+    // and the answer is this context's JSON error.
     put(id, envelope("BuildSuccessful", "2026-07-31T12:46:03Z", "{\\\"branch\\\":\\\"other\\\"}"))
         .then()
         .statusCode(400)

@@ -67,9 +67,7 @@ public class EventController {
    * <em>one</em> event caused, which is the downward half of a chain walk.
    *
    * <p>Every filter is a query parameter on the route that already exists rather than a route of its
-   * own, and that is not only economy: a new literal under {@code /events} would need an entry in
-   * {@code quarkus.quinoa.ignored-path-prefixes} in the same commit, which is this platform's
-   * standing trap. Parameters need none, so none of this touches that key.
+   * own.
    *
    * <ul>
    *   <li>{@code ?limit=} — page size. Absent is 200, above 1000 is 1000, and anything that is not a

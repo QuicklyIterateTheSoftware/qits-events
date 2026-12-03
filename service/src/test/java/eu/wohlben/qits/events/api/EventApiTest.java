@@ -143,8 +143,7 @@ class EventApiTest {
   void theListFilteredByParentIsThatEventsChildrenNewestFirst() {
     // The downward half of a chain walk, and the shape a release train actually has: one event fans
     // out to N. A client cannot do this without listing the whole log, which is the reason the
-    // parameter exists — and it is a PARAMETER rather than a route precisely so that no new literal
-    // under /events needs a quarkus.quinoa.ignored-path-prefixes entry.
+    // parameter exists.
     String prefix = "children-" + System.nanoTime() + "-";
     String parent = create(prefix + "parent", "2026-01-01T00:00:00Z", null, null);
     String stranger = create(prefix + "stranger", "2026-01-01T00:00:00Z", null, null);
@@ -1091,7 +1090,7 @@ class EventApiTest {
   @Test
   void anUnknownEventIsFourOhFourAsJson() {
     // The exception mapper's job: the domain's framework-free NotFoundException carries the status,
-    // and the body is JSON — never the SPA's index.html, which is what an unmapped path would give.
+    // and the body is JSON.
     given()
         .when()
         .get("/events/api/events/no-such-event")

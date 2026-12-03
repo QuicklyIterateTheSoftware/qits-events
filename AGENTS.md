@@ -19,21 +19,9 @@ default), which answers 401 without the commissioned client; see **Dependencies*
 jars is what the platform's cutover survival costs, and it is the smallest form of it: neither has
 a copy that could live here instead.
 
-**Which command is the gate depends on whether you have the client**, and this is worth getting
-right because the platform reference states it loosely:
-
-- `./mvnw test` — needs **neither node nor the webui submodule**, and no docker either. Quinoa is
-  disabled by default in test mode (it says so: `Quinoa is disabled by default in tests.`), so the
-  whole unit suite passes against an empty `webui/` on a machine with no node at all — the stream
-  socket included, since a websocket is not a Quinoa concern. The store they run on is a real
-  postgres the suite spawns itself from a Maven artifact. Measured, not assumed: 125 tests as of
-  2026-08-30 (49 in `events`, 76 in `service`), a count deliberately not restated per class here
-  because it drifts with every added case and this file is not the place to keep it in step.
-- `./mvnw verify` — runs `package` on its way to failsafe, and `package` is where Quinoa augments.
-  So verify needs **both**, and against an uninitialised submodule it fails with
-  `No package.json found in Web UI directory: 'src/main/webui'`. `docs/project-setup-quinoa-angular.md`
-  in the superproject says verify needs neither; that is true of the tests it runs and not of the
-  goal, and it is true of every SPA-serving service, not a wart of this one.
+**The gate is `./mvnw verify`**, and it needs no node and no docker. The store the suite runs on is
+a real postgres it spawns itself from a Maven artifact. The service serves no web client: the
+platform's one UI is qits-landing-app (epic qits-3038).
 
 **`service/` compiles to a GraalVM native image**, and it extends the clone-alone rule rather than
 qualifying it: `.sdkmanrc` names `25.0.2-graalce`, so `sdk env` gives you a `native-image` and
@@ -60,8 +48,7 @@ in it to lose — which is a smaller surface, not an exemption.
 ## Package and module conventions
 
 `eu.wohlben.qits.events.*` across `events/` and `service/`, with disjoint sub-packages so there is
-no split package, plus `eu.wohlben.qits.webui` for the bare-segment redirect (the same package name
-its siblings use, so the file is recognisable across repos):
+no split package:
 
 - `events/` — `entity`, `persistence`, `dto`, `mapper`, `control`, `error`. Framework-free in the
   sense that matters: no JAX-RS. Entities are Panache active-record with public fields; mappers are
@@ -77,7 +64,6 @@ its siblings use, so the file is recognisable across repos):
   `EventStreamSocket`, sharing the `EventStreamSink` abstraction and the one subscription table with
   it — while `api` is the event log's CRUD. Splitting the two transports across two packages would
   put the one thing that must never drift in two places.
-- `webui/` — `WebUiRedirect`, and only that.
 
 `control/` is flat and stays flat.
 
@@ -88,43 +74,18 @@ rather than after a bag of shared DTOs.
 
 ## Paths
 
-Everything is served under this service's gateway segment — see the table in the README. The thing
-that is easy to get wrong:
+Everything is served under this service's gateway segment — see the table in the README.
 
-**A new machine surface outside `/events/api` needs a line in
-`quarkus.quinoa.ignored-path-prefixes`, in the same commit.** Quinoa's SPA fallback is a catch-all at
-`/events/*` registered near-last, so a real route still wins — but a path matching *no* route is
-rerouted to `index.html` and answers `200 text/html`, which a machine client parses as data. Three
-facts about that key, all measured on sibling services:
-
-- Setting it **replaces** Quinoa's derivation rather than extending it. The derivation reads
-  `quarkus.rest.path` and `quarkus.http.non-application-root-path` and produces exactly `/api,/q` —
-  which is why those two are repeated by hand in the key today. Naming a third alone would
-  *un-ignore* both.
-- The values are matched **after** `ui-root-path` is stripped, so they are **relative**.
-  `/events/api` written there matches nothing at all and is indistinguishable from leaving the key
-  unset — the failure that hides.
 - `@WebSocket` and anything registered straight onto the Vert.x router do **not** follow
-  `quarkus.rest.path`; they take a literal path and need their own entry. websockets-next claims
-  only the upgrade handshake, so a plain GET on a socket path falls through to the SPA. That is why
-  the key reads `/api,/q,/stream` today: `EventStreamSocket` is `@WebSocket(path = "/events/stream")`
-  and the `/stream` entry landed in the same commit. Ignoring a prefix stops the SPA *reroute* and
-  does not unregister the route — the upgrade still works, and `PackagedSurfaceIT` asserts both
-  halves, because both are invisible to a `@QuarkusTest`.
-- **A JAX-RS `@Path`, by contrast, costs nothing here — and that decided one address.**
-  `EventStreamResource`, the event stream as Server-Sent Events, is `@Path("/stream")` on a JAX-RS
-  resource, so it is served at `/events/api/stream`: inside `quarkus.rest.path`, therefore inside
-  the ignored prefix already, and inside the edge's `routes: /events`. It landed with no change to
-  this key and none at the edge, which is why the SSE transport lives under `/api` rather than
-  beside the socket's literal. It is nonetheless the surface *most* exposed to the trap, because it
-  is answered by a plain `GET` with no upgrade header to tell it from a page request —
-  `PackagedSurfaceIT` probes it for exactly that reason.
+  `quarkus.rest.path`; they take a literal path. `EventStreamSocket` is
+  `@WebSocket(path = "/events/stream")`. websockets-next claims only the upgrade handshake, so a
+  plain GET on that path is a 404; `PackagedSurfaceIT` asserts both halves.
+- **A JAX-RS `@Path` follows `quarkus.rest.path`.** `EventStreamResource`, the event stream as
+  Server-Sent Events, is `@Path("/stream")` on a JAX-RS resource, so it is served at
+  `/events/api/stream`: inside the edge's `routes: /events` with no change there.
 
-The segment itself is spelled in **four** places that move together: `quarkus.quinoa.ui-root-path`,
-`quarkus.rest.path`, `quarkus.http.non-application-root-path`, and the client's `baseHref` in
-qits-events-platform-frontend's `angular.json` — the fourth in another repository, where no build
-here can check it. A `baseHref` that disagrees yields a page that loads and then fetches its own
-JavaScript from the wrong place, and no server-side test can see it.
+The segment is spelled in `quarkus.rest.path`, `quarkus.http.non-application-root-path`, the
+socket's literal, and `routes:` in `.config/qits/deployments.yml`. They move together.
 
 ## Authentication
 
@@ -353,8 +314,7 @@ a stored payload.
 
 `GET /events/api/events/names` is a literal beside the `/{id}` template. JAX-RS sorts literal
 characters ahead of a template so it wins, but that is a spec guarantee being leaned on, so
-`EventApiTest` and `PackagedSurfaceIT` both assert it. Everything here stays under `/events/api`, so
-`quarkus.quinoa.ignored-path-prefixes` is untouched — check that again before adding a route.
+`EventApiTest` and `PackagedSurfaceIT` both assert it.
 
 ## The store
 
@@ -396,17 +356,6 @@ uses `uuidv7()`. `UUID.randomUUID()` only for secrets, nonces or kept prefixes, 
 (qits-2910).
 
 ## Dependencies
-
-**`quarkus-undertow` must never be on the classpath.** Its presence breaks Quinoa's production
-static serving — the client 404s from a build that was green — and it arrives *transitively* from
-anything servlet-shaped. Check before adding anything that sounds like a web framework:
-
-    ./mvnw -pl service -am dependency:tree | grep -i undertow
-
-**Quinoa is in no BOM**, so its version is pinned by hand, in the root pom's properties
-(`quinoa.version`) rather than beside the dependency. 2.8.2 is the last release built against a
-Quarkus *older* than the platform's 3.34.6; 2.8.3 is built against 3.36.2, ahead of us. Bump only
-when the platform's Quarkus passes the version a release is built against.
 
 **The two platform jars, and the three files they made this repo grow.** `qits-db-core` is
 **runtime** scope in `events/`, beside the `jdbc.driver` line that is the only thing naming it;
@@ -464,12 +413,9 @@ new platform jar needs none of them again.
   first, and only a boot caught it. `<packaging>quarkus</packaging>` is what closes that hole: it
   binds the goals to the lifecycle, and removing `<extensions>true</extensions>` now fails with
   "Unknown packaging: quarkus" rather than quietly building nothing.
-- **`PackagedSurfaceIT` is the only test that ever sees the client**, and one of three *kinds* of
+- **`PackagedSurfaceIT` probes the packaged surface**, and is one of three *kinds* of
   test that run against the artifact (the other two are `PackagedLogBridgeIT` and the six userflow
-  classes below, which share one profile and therefore one launch). Quinoa is disabled in test mode,
-  so no `@QuarkusTest` here has a client in it at
-  all — a unit test asserting anything about `/events/` would pass against a process serving nothing.
-  Every `@QuarkusTest` also augments in the build JVM, with the whole classpath present, reflection
+  classes below, which share one profile and therefore one launch). Every `@QuarkusTest` augments in the build JVM, with the whole classpath present, reflection
   unrestricted and a datasource handed to it by a config source; a native image has none of those.
   It runs under `-Dnative`, and `-DskipITs=false` runs it against the fast-jar:
 
@@ -482,14 +428,6 @@ new platform jar needs none of them again.
   because a process with no store dies at Flyway before it logs anything worth reading. Both reach
   their embedded postgres through a **system property**, because a `QuarkusTestProfile` is
   instantiated in more than one classloader and a static field is not shared between them.
-- **The probe list is the platform's**, from `docs/project-setup-quinoa-angular.md` in the
-  superproject, and any change touching the Quinoa setup re-runs it: `/events/` → 200 HTML with the
-  right `<base href>`; a deep link → 200 `index.html`; `/events/api/<real>` → the API's own answer;
-  `/events/api/nope` → 404 and **not the client**; every literal machine path, mistyped → 404.
-  Note the last two are asserted as "404 and not `index.html`" rather than "404 and not HTML": what
-  a mistyped path actually gets is Vert.x' own stock 53-byte `<h1>Resource not found</h1>`, which is
-  `text/html` and correct. The content type alone cannot tell the two apart — `index.html` is
-  `text/html` too — so the *absence of the client* is what is pinned.
 - A `Failed to start quarkus` / `Port already bound` failure is the known flake — `@QuarkusTest`
   restarts racing for the test port. Re-run first; `test-port=0` is why it should not happen here.
 
@@ -499,7 +437,7 @@ new platform jar needs none of them again.
 HTML with a mermaid **network diagram** beside the steps. They are the bus's documentation and its
 packaged-artifact proof at once. Run the whole catalogue:
 
-    ./mvnw -B -ntp verify -Dquarkus.quinoa=false -DskipITs=false \
+    ./mvnw -B -ntp verify -DskipITs=false \
       "-Dit.test=EventBusBootstrapIT,DisjointInterestsIT,SubscriptionFramesIT,ReplayFromTheLogIT,QuietBusIT,OperatorInvestigationIT"
 
 | class                                     | category       | what it settles                                                  |
@@ -622,9 +560,6 @@ holding a socket has to do).
     reason to yet: the fan-out it exercises is the socket's, already told, and a browser reader is
     not an actor any of the six categories has. `DisjointInterestsIT` is where it would land when
     one does.
-  - **The client.** Quinoa is off in this run and the qits-events-platform-frontend submodule is
-    empty in a step container, so nothing here asserts anything about `/events/`. That is
-    `PackagedSurfaceIT`'s job.
   - **This service's own telemetry export**, per the profile note above.
   - **`?attr=` against a payload no canonical publisher wrote.** The filter leans on
     `CanonicalJson`'s guarantee; a hand-written payload with unsorted keys or non-string values is
@@ -640,9 +575,8 @@ holding a socket has to do).
   `@userflows/qits-events` (the **storage id**, the same one the release phase selects on), version =
   the folded sha — once per release-request fold now, not per commit. It **gates**, like every step
   of that pipeline: a red verify is a red verdict for the whole fold and holds it at the release
-  gate, and there is no per-step exemption to declare — qits-ci refuses one. It runs
-  `-Dquarkus.quinoa=false`, and opts into ITs **by name** so the SPA-asserting `PackagedSurfaceIT`
-  and the OTLP-stub `PackagedLogBridgeIT` stay out of a run that is about neither. The list is
+  gate, and there is no per-step exemption to declare — qits-ci refuses one. It opts into ITs
+  **by name** so `PackagedSurfaceIT` and the OTLP-stub `PackagedLogBridgeIT` stay out of a run that is about neither. The list is
   `.config/qits/userflow-stories`, one class name per line, which the archetype turns into
   `-Dit.test`. **Every new story class goes into that file in the same commit**, or it never runs in
   the pipeline and nothing says so.
@@ -709,33 +643,8 @@ Four things there were measured rather than assumed, and each one would have bee
 ## The image and the pipeline
 
 `docker/Dockerfile` and `.config/qits/release.yml`'s release phase are two halves of one thing (the
-build step of the release-request phase is the same two halves, minus the push), and the seam
-between them is the only reason either is interesting: **the client cannot be built inside a docker
-build.** It depends on `@qits/ui-components`, which lives only on the platform's own npm registry,
-and a `RUN` step reaches the public internet but reaches that registry by no address at all. So the
-pipeline step — which runs on `qits-net`, where it does resolve — installs and builds the bundle,
-and the Dockerfile's builder stage neuters Quinoa's install/ci/build commands to `--version` and
-packages what it was handed.
-
-Three things follow, and each is load-bearing:
-
-- **`.dockerignore` does NOT exclude the client's `dist/`.** That departs from the platform's Quinoa
-  reference, which does — here `dist/` is the payload, and excluding it fails the build at the
-  `test -f` guard. Every SPA-serving service in the platform carries the same departure.
-- **The two `package-manager-install` flags exist only on the Dockerfile's `mvnw` line**, because the
-  Mandrel builder image ships no node. They must never go into `application.properties`: a local or
-  CI build must use the node on `PATH`, so that no build silently downloads a toolchain. `22.22.0` is
-  the platform pin.
-- **The bundle is `cp`'d onto itself before the build.** Quinoa *moves* `build-dir` rather than
-  copying it, and overlayfs cannot rename a directory that still lives in a lower image layer — it
-  answers EXDEV and the JDK's fallback refuses a non-empty directory, dying with
-  `DirectoryNotEmptyException` seconds in. The `cp` re-materialises it in the layer that is about to
-  move it, which is why it has to be in that same `RUN`.
-
-The pipeline also rewrites `package-lock.json`'s `resolved` **origins** before `npm ci`: npm fetches
-tarballs by the absolute URL in the lockfile and ignores the configured registry, and npm's own
-`--replace-registry-host` is broken for a registry mounted under a path prefix. The committed
-lockfile keeps the developer-host origin, which is correct locally.
+build step of the release-request phase is the same two halves, minus the push). The builder stage
+native-compiles the service; no node and no client build are involved.
 
 ## Pact provider and golden masters (epic qits-112)
 

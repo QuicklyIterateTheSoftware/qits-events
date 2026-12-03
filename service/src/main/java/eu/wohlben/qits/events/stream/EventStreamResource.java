@@ -61,20 +61,12 @@ import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
  * <h2>The path costs no configuration, and that was checked rather than assumed</h2>
  *
  * <p>This is the one difference from the socket that decided the address. {@code
- * @WebSocket("/events/stream")} registers straight onto the Vert.x router, follows {@code
- * quarkus.rest.path} for nothing, and needed {@code quarkus.quinoa.ignored-path-prefixes} moved in
- * the same commit. A JAX-RS {@code @Path} <em>does</em> follow {@code quarkus.rest.path}, so {@code
- * "/stream"} here is served at {@code /events/api/stream} — and both of the things that would
- * otherwise have to move already cover it:
+ * @WebSocket("/events/stream")} registers straight onto the Vert.x router and follows {@code
+ * quarkus.rest.path} for nothing. A JAX-RS {@code @Path} <em>does</em> follow {@code
+ * quarkus.rest.path}, so {@code "/stream"} here is served at {@code /events/api/stream} — and the
+ * one thing that would otherwise have to move already covers it:
  *
  * <ul>
- *   <li>{@code quarkus.quinoa.ignored-path-prefixes=/events} in {@code application.properties} is a
- *       <em>prefix</em> match against the path as it arrives (the ui-root is {@code /}), so the SPA
- *       catch-all does not reroute anything under {@code /events} — {@code /events/api/stream}
- *       included. <b>This matters more here than it did for the socket</b>: this route is answered
- *       by an ordinary {@code GET}, which is precisely the request that fell through to
- *       {@code index.html} on qits-ci's daemon path. {@code PackagedSurfaceIT} pins it, because
- *       Quinoa is disabled under {@code @QuarkusTest} and no unit test can see it.
  *   <li>{@code routes: /events} in {@code .config/qits/deployments.yml} is what the edge forwards
  *       here by prefix, so the browser reaches this address on this service's own host and on any
  *       sibling's.

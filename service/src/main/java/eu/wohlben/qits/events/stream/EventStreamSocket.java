@@ -25,19 +25,9 @@ import jakarta.inject.Inject;
  * <p><b>The path literal carries {@code /events} itself.</b> A {@code @WebSocket} path registers
  * straight onto the router and does <em>not</em> follow {@code quarkus.rest.path}, so the segment
  * every route of this service must serve is spelled here. {@code stream} is a second-level segment
- * beside {@code api} because this is not a JSON API. Two things move with this literal and must move
- * in the same commit:
- *
- * <ul>
- *   <li>{@code quarkus.quinoa.ignored-path-prefixes} gains {@code /stream} (relative — the values
- *       are matched after {@code ui-root-path} is stripped). websockets-next claims only the
- *       <em>upgrade handshake</em>, so without that entry a plain {@code GET /events/stream}
- *       falls through to the SPA and answers {@code 200 text/html} — measured on qits-ci, where a
- *       machine path served {@code index.html} from a build that was green.
- *   <li>{@code PackagedSurfaceIT}, which is the only test that can see either fact: Quinoa is off in
- *       test mode, and websockets-next registers this endpoint at <em>augmentation</em>, so "the
- *       route survived the native image" is a claim only the artifact can settle.
- * </ul>
+ * beside {@code api} because this is not a JSON API. {@code PackagedSurfaceIT} moves with this
+ * literal, in the same commit: websockets-next registers this endpoint at <em>augmentation</em>, so
+ * "the route survived the native image" is a claim only the artifact can settle.
  *
  * <p><b>The protocol is one frame in, many frames out.</b> A client sends {@code {"subscribe":
  * ["BuildSuccessful", …]}}, which <em>replaces</em> that connection's set; {@code ["*"]} means

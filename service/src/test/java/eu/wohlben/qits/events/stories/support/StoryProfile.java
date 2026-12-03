@@ -39,7 +39,7 @@ import java.util.Map;
  * <p><b>Every key here is a RUNTIME key.</b> A packaged process takes its configuration as {@code
  * -D} arguments on an artifact that was already built, so a build-time key would be silently ignored
  * and these stories would prove something other than what they say. Everything that makes this
- * service what it is — {@code quarkus.rest.path}, the non-application root, the Quinoa ignore list,
+ * service what it is — {@code quarkus.rest.path}, the non-application root,
  * the four OTel logging keys — is left exactly as it ships.
  *
  * <h2>Identity is a bearer, and there is still no idp</h2>

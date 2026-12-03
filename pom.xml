@@ -20,8 +20,8 @@
          artifactId is `qits-events-domain` and not `qits-events-events`, which would be nonsense —
          the directory names the context, the artifactId names the layer (the qits-ci precedent).
 
-         Versions that must stay in step with the platform (Quarkus, JDK release, MapStruct, Lombok,
-         Quinoa) are duplicated here on purpose: a clone of THIS repo alone must build, with no
+         Versions that must stay in step with the platform (Quarkus, JDK release, MapStruct,
+         Lombok) are duplicated here on purpose: a clone of THIS repo alone must build, with no
          monorepo and no parent to inherit from. -->
     <groupId>eu.wohlben.qits</groupId>
     <artifactId>qits-events</artifactId>
@@ -136,15 +136,6 @@
              pinned here. -->
         <opentelemetry-proto.version>1.7.0-alpha</opentelemetry-proto.version>
 
-        <!-- Quinoa is in NO BOM, so the version is pinned here rather than inherited, and it is
-             pinned in the PARENT rather than beside the dependency so there is one place to read it
-             from when the platform's Quarkus moves. 2.8.2 is the last release built against a
-             Quarkus OLDER than the platform's 3.34.6 (3.27.3 LTS — the compatible direction); 2.8.3
-             is built against 3.36.2, ahead of us. Bump only when the platform's Quarkus passes the
-             version a Quinoa release is built against
-             (docs/project-setup-quinoa-angular.md in the qits superproject). -->
-        <quinoa.version>2.8.2</quinoa.version>
-
         <!-- Embedded PostgreSQL for the suites. This service's store IS postgres now, so every test
              that touches SQL has to run against one — and the first rule here is that a clone tests
              green with NO DOCKER, which rules out Testcontainers and Quarkus dev services alike.
@@ -169,10 +160,8 @@
         <mapstruct.version>1.6.3</mapstruct.version>
 
         <!-- PackagedSurfaceIT runs against the BUILT artifact, so it needs a `package` to have
-             happened and — because this service carries a client — a checked-out webui submodule and
-             a node on PATH. A plain `./mvnw verify` on a fresh clone has neither, and the clone-alone
-             rule says it must still be green. `-DskipITs=false` (or `-Dnative`, which flips this in
-             service/pom.xml's profile) is how you ask for the artifact to be probed. -->
+             happened. `-DskipITs=false` (or `-Dnative`, which flips this in service/pom.xml's
+             profile) is how you ask for the artifact to be probed. -->
         <skipITs>true</skipITs>
         <!-- Surefire's @{argLine} has no value unless something (jacoco/quarkus) sets it. -->
         <argLine/>
@@ -347,13 +336,6 @@
                 <groupId>io.opentelemetry.proto</groupId>
                 <artifactId>opentelemetry-proto</artifactId>
                 <version>${opentelemetry-proto.version}</version>
-            </dependency>
-            <dependency>
-                <!-- The Angular client in service/src/main/webui. See the pin's reasoning at
-                     quinoa.version above; the dependency itself is declared in service/pom.xml. -->
-                <groupId>io.quarkiverse.quinoa</groupId>
-                <artifactId>quarkus-quinoa</artifactId>
-                <version>${quinoa.version}</version>
             </dependency>
             <!-- The reactor's own module, so `service` depends on it version-less. -->
             <dependency>
