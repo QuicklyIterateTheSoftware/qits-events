@@ -63,7 +63,7 @@
         <qits.githost-service-pacts-qits-events-service.version>2026.1204.144713</qits.githost-service-pacts-qits-events-service.version>
         <qits.deployments-service-pacts-qits-events-service.version>2026.1201.115446</qits.deployments-service-pacts-qits-events-service.version>
         <qits.edge-service-pacts-qits-events-service.version>2026.1204.143556</qits.edge-service-pacts-qits-events-service.version>
-        <qits.maintenance-service-pacts-qits-events-service.version>2026.1201.123755</qits.maintenance-service-pacts-qits-events-service.version>
+        <qits.maintenance-service-pacts-qits-events-service.version>2026.1204.145537</qits.maintenance-service-pacts-qits-events-service.version>
         <qits.orchestrator-service-pacts-qits-events-service.version>2026.1201.125915</qits.orchestrator-service-pacts-qits-events-service.version>
         <qits.projects-service-pacts-qits-events-service.version>2026.1201.152523</qits.projects-service-pacts-qits-events-service.version>
         <qits.workspaces-service-pacts-qits-events-service.version>2026.1201.151734</qits.workspaces-service-pacts-qits-events-service.version>
@@ -75,7 +75,7 @@
         <qits.bootstrap-cli-pacts-qits-events-service.version>2026.1019.194129</qits.bootstrap-cli-pacts-qits-events-service.version>
         <qits.platform-access-monorepo-pacts-qits-events-service.version>2026.1103.101116</qits.platform-access-monorepo-pacts-qits-events-service.version>
         <qits.landing-app-pacts-qits-events-service.version>2026.1201.111421</qits.landing-app-pacts-qits-events-service.version>
-        <qits.idp-service-pacts-qits-events-service.version>2026.1201.113023</qits.idp-service-pacts-qits-events-service.version>
+        <qits.idp-service-pacts-qits-events-service.version>2026.1204.150643</qits.idp-service-pacts-qits-events-service.version>
         <qits.network-access-service-pacts-qits-events-service.version>2026.1204.143146</qits.network-access-service-pacts-qits-events-service.version>
         <qits.agents-service-pacts-qits-events-service.version>2026.1203.223226</qits.agents-service-pacts-qits-events-service.version>
         <qits.observability-service-pacts-qits-events-service.version>2026.1204.142638</qits.observability-service-pacts-qits-events-service.version>
