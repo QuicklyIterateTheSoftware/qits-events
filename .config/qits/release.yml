@@ -3,10 +3,11 @@ artifacts:
   - { type: docker, name: qits/qits-events, sbom: .sbom/sbom.json }
 # The provider golden masters (epic qits-112): the platform packages `golden-masters/` as
 # `eu.wohlben.qits:qits-events-golden-masters` and `@qits/events-golden-masters`, each published
-# only when its content changed. `GoldenMasterRecordingTest` records them.
+# only when its content changed, and as the Go module `qits.<QITS_DOMAIN>/qits-events-golden-masters`,
+# which Go consumers build their pacts from (qits-3182). `GoldenMasterRecordingTest` records them.
 contracts:
   application: qits-events
-  golden-masters: { from: golden-masters/, packages: [maven, npm] }
+  golden-masters: { from: golden-masters/, packages: [maven, npm, go] }
   # The entity exposure map EntityExposureTest keeps current (qits-1945), bundled as entities.json
   # in @contracts/qits-events by contract-docs.
   entities: docs/entities.json
